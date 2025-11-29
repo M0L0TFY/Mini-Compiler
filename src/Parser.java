@@ -1,0 +1,79 @@
+import java.util.List;
+import java.util.Stack;
+
+public class Parser {
+    //CFG:-
+//    Statement -> if ( Condition ) { Body }
+//    Condition -> Term Operator Term
+/////////   Body -> Identifier Operator; | Identifier Operator Term; LEFT FACTORING
+//    Body -> Identifier Body2
+//    Body2 -> Operator; | Operator Term ;
+//    Term -> Identifier | Literal
+    private final List<Token> tokenList;
+    private final Stack<String> stack; //LL Parser
+    private int currentToken = 0;
+
+    public Parser(List<Token> tokenList) {
+        this.tokenList = tokenList;
+        this.stack = new Stack<>();
+    }
+
+    public void parse(){
+        stack.push("$");
+        stack.push("Statement"); //Start symbol
+
+        while(!stack.isEmpty()){
+            String top = stack.peek();
+            Token token = (currentToken < tokenList.size()) ? tokenList.get(currentToken) : null;
+            String currentInput = (token != null) ? token.value : "$";
+            TokenType currentType = (token != null) ? token.type : null;
+
+            if (top.equals("$") && currentInput.equals("$")){
+                System.out.println("Accepted/Legal Syntax");
+                return;
+            }
+            if (top.equals(currentInput) || match(top, currentType)){
+                System.out.println("Match");
+                stack.pop();
+                currentToken++;
+            }
+            else {
+                String[] newStackInput = predict(top, currentInput, currentType);
+                System.out.println("Predict " +top);
+                stack.pop();
+                for (int i = newStackInput.length - 1; i >= 0; i--) {
+                    stack.push(newStackInput[i]);
+                }
+            }
+        }
+
+    }
+
+    private boolean match(String top, TokenType type) {
+        if (top.equals("Identifier") && type == TokenType.IDENTIFIER)
+            return true;
+        if (top.equals("Literal") && type == TokenType.LITERAL)
+            return true;
+        else return false;
+    }
+
+    private String[] predict(String top, String currentInput, TokenType type){
+        if (top.equals("Statement") && currentInput.equals("if"))
+            return new String[]{"if", "(", "Condition", ")", "{", "Body", "}"};
+        if (top.equals("Condition") && (type == TokenType.IDENTIFIER || type == TokenType.LITERAL))
+            return new String[]{"Term", "Operator", "Term"};
+        if (top.equals("Body") && type == TokenType.IDENTIFIER)
+            return new String[]{"Identifier", "Body2"};
+        if (top.equals("Body2") && (currentInput.equals("++") || currentInput.equals("--")))
+            return new String[]{"Operator", ";"};
+        if (top.equals("Body2") && type == TokenType.OPERATOR)
+            return new String[]{"Operator", "Term", ";"};
+        if (top.equals("Term") && type == TokenType.IDENTIFIER)
+            return new String[]{"Identifier"};
+        if (top.equals("Term") && type == TokenType.LITERAL)
+            return new String[]{"Literal"};
+        if (top.equals("Operator") && type == TokenType.OPERATOR)
+            return new String[]{currentInput};
+        else throw new RuntimeException("Syntax Error");
+    }
+}
