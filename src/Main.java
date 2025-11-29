@@ -13,6 +13,8 @@ public class Main {
             System.out.println(token.type + " " + token.value);
         }
 
+        Parser llParser = new Parser(tokens);
+        llParser.parse();
 
     }
 }
