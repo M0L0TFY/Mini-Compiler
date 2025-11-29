@@ -40,13 +40,10 @@ public class Lexer {
             currentPosition++;
         }
         String word = sourceCode.substring(start, currentPosition);
-        if (word.contentEquals("if")){
+        if (word.contentEquals("if"))
             return new Token(TokenType.KEYWORD, word);
-        } else if (word.contentEquals("else")) {
-            return new Token(TokenType.KEYWORD, word);
-        } else {
+        else
             return new Token(TokenType.IDENTIFIER, word);
-        }
     }
 
     private Token scanNumber(){
