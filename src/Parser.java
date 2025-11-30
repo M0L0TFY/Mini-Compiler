@@ -3,10 +3,15 @@ import java.util.Stack;
 
 public class Parser {
     //CFG:-
-//    Statement -> if ( Condition ) { Body }
+//    Start -> Statement Start | Epsilon
+//    Statement -> if ( Condition ) { Body } | Declaration
+///////   Declaration -> Declarator Identifier; | Declarator Identifier Operator Term; LEFT FACTORING
+//    Declaration -> Declarator Identifier Declaration2
+//    Declaration2 -> ; | Operator Term;
+//    Declarator -> int | float | double
 //    Condition -> Term Operator Term
-/////////   Body -> Identifier Operator; | Identifier Operator Term; LEFT FACTORING
-//    Body -> Identifier Body2
+/////////   Body -> Identifier Operator; | Identifier Operator Term; | Declaration LEFT FACTORING
+//    Body -> Identifier Body2 | Declaration
 //    Body2 -> Operator; | Operator Term ;
 //    Term -> Identifier | Literal
     private final List<Token> tokenList;
@@ -20,7 +25,7 @@ public class Parser {
 
     public void parse(){
         stack.push("$");
-        stack.push("Statement"); //Start symbol
+        stack.push("Start"); //Start symbol
 
         while(!stack.isEmpty()){
             String top = stack.peek();
@@ -58,12 +63,28 @@ public class Parser {
     }
 
     private String[] predict(String top, String currentInput, TokenType type){
+        if (top.equals("Start") && (type == TokenType.DECLARATOR || type == TokenType.KEYWORD))
+            return new String[]{"Statement", "Start"};
+        if (top.equals("Start") && currentInput.equals("$"))
+            return new String[]{};
         if (top.equals("Statement") && currentInput.equals("if"))
             return new String[]{"if", "(", "Condition", ")", "{", "Body", "}"};
+        if (top.equals("Statement") && (currentInput.equals("int") || currentInput.equals("float") || currentInput.equals("double")))
+            return new String[]{"Declaration"};
+        if (top.equals("Declaration"))
+            return new String[]{"Declarator", "Identifier", "Declaration2"};
+        if (top.equals("Declarator"))
+            return new String[]{currentInput};
+        if (top.equals("Declaration2") && currentInput.equals(";"))
+            return new String[]{";"};
+        if (top.equals("Declaration2") && type == TokenType.OPERATOR)
+            return new String[]{"Operator", "Term", ";"};
         if (top.equals("Condition") && (type == TokenType.IDENTIFIER || type == TokenType.LITERAL))
             return new String[]{"Term", "Operator", "Term"};
         if (top.equals("Body") && type == TokenType.IDENTIFIER)
             return new String[]{"Identifier", "Body2"};
+        if (top.equals("Body") && type == TokenType.DECLARATOR)
+            return new String[]{"Declaration"};
         if (top.equals("Body2") && (currentInput.equals("++") || currentInput.equals("--")))
             return new String[]{"Operator", ";"};
         if (top.equals("Body2") && type == TokenType.OPERATOR)
