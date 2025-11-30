@@ -36,12 +36,15 @@ public class Lexer {
 
     private Token scanWord(){
         int start = currentPosition;
-        while(currentPosition < sourceCode.length() && Character.isLetterOrDigit(sourceCode.charAt(currentPosition))) {
+        while(currentPosition < sourceCode.length() && (Character.isLetterOrDigit(sourceCode.charAt(currentPosition)) ||
+                sourceCode.charAt(currentPosition) == '_' || sourceCode.charAt(currentPosition) == '$')) {
             currentPosition++;
         }
         String word = sourceCode.substring(start, currentPosition);
-        if (word.contentEquals("if"))
+        if (word.equals("if"))
             return new Token(TokenType.KEYWORD, word);
+        if (word.equals("int") || word.equals("float") || word.equals("double"))
+            return new Token(TokenType.DECLARATOR, word);
         else
             return new Token(TokenType.IDENTIFIER, word);
     }
