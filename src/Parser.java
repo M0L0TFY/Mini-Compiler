@@ -1,3 +1,4 @@
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
 
@@ -12,10 +13,10 @@ public class Parser {
 //    Condition -> Term Operator Term
 /////////   Body -> Identifier Operator; | Identifier Operator Term; | Declaration LEFT FACTORING
 //    Body -> Identifier Body2 | Declaration
-//    Body2 -> Operator; | Operator Term ;
+//    Body2 -> Operator; | Operator Term;
 //    Term -> Identifier | Literal
     private final List<Token> tokenList;
-    private final Stack<String> stack; //LL Parser
+    private final Stack<ASTNode> stack; //LL Parser
     private int currentToken = 0;
 
     public Parser(List<Token> tokenList) {
@@ -23,21 +24,26 @@ public class Parser {
         this.stack = new Stack<>();
     }
 
-    public void parse(){
-        stack.push("$");
-        stack.push("Start"); //Start symbol
+    public ASTNode parse(){
+        ASTNode root = new ASTNode("Start");
+        ASTNode end = new ASTNode("$");
+        stack.push(end);
+        stack.push(root); //Start symbol
 
         while(!stack.isEmpty()){
-            String top = stack.peek();
+            ASTNode parent = stack.peek();
+            String top = parent.name;
+
             Token token = (currentToken < tokenList.size()) ? tokenList.get(currentToken) : null;
             String currentInput = (token != null) ? token.value : "$";
             TokenType currentType = (token != null) ? token.type : null;
 
             if (top.equals("$") && currentInput.equals("$")){
                 System.out.println("Accepted/Legal Syntax");
-                return;
+                return root;
             }
             if (top.equals(currentInput) || match(top, currentType)){
+                parent.value = currentInput;
                 System.out.println("Match");
                 stack.pop();
                 currentToken++;
@@ -46,12 +52,22 @@ public class Parser {
                 String[] newStackInput = predict(top, currentInput, currentType);
                 System.out.println("Predict " +top);
                 stack.pop();
-                for (int i = newStackInput.length - 1; i >= 0; i--) {
-                    stack.push(newStackInput[i]);
+                List<ASTNode> LLStack = new ArrayList<>();
+                for (String symbol : newStackInput){
+                    ASTNode child = new ASTNode(symbol);
+                    if (!symbol.equals("(") && !symbol.equals(")") && !symbol.equals("{") && !symbol.equals("}")
+                    && !symbol.equals(";") && !symbol.equals("if")){
+                        parent.addChild(child);
+                    }
+                    LLStack.add(child);
+                }
+
+                for (int i = LLStack.size() - 1; i >= 0; i--) {
+                    stack.push(LLStack.get(i));
                 }
             }
         }
-
+        return root;
     }
 
     private boolean match(String top, TokenType type) {
