@@ -5,15 +5,17 @@ import java.util.Stack;
 public class Parser {
     //CFG:-
 //    Start -> Statement Start | Epsilon
-//    Statement -> if ( Condition ) { Body } | Declaration
+//    Statement -> if ( Condition ) { Body } ElsePart| Declaration
+    //ElsePart → else { Body } | Epsilon
 ///////   Declaration -> Declarator Identifier; | Declarator Identifier Operator Term; LEFT FACTORING
 //    Declaration -> Declarator Identifier Declaration2
-//    Declaration2 -> ; | Operator Term;
+//    Declaration2 -> ; | Operator Term Declaration2Tail;
+//    Declaration2Tail -> Operator Term | Epsilon
 //    Declarator -> int | float | double
 //    Condition -> Term Operator Term
-/////////   Body -> Identifier Operator; | Identifier Operator Term; | Declaration LEFT FACTORING
-//    Body -> Identifier Body2 | Declaration
-//    Body2 -> Operator; | Operator Term;
+    /////////   Body -> Identifier Operator; | Identifier Operator Term; | Declaration LEFT FACTORING
+//    Body -> Identifier Body2 Body | Declaration Body | Epsilon
+//    Body2 -> Operator; | Operator Term Declaration2Tail;
 //    Term -> Identifier | Literal
     private final List<Token> tokenList;
     private final Stack<ASTNode> stack; //LL Parser
@@ -56,7 +58,7 @@ public class Parser {
                 for (String symbol : newStackInput){
                     ASTNode child = new ASTNode(symbol);
                     if (!symbol.equals("(") && !symbol.equals(")") && !symbol.equals("{") && !symbol.equals("}")
-                    && !symbol.equals(";") && !symbol.equals("if")){
+                            && !symbol.equals(";") && !symbol.equals("if")){
                         parent.addChild(child);
                     }
                     LLStack.add(child);
@@ -84,7 +86,11 @@ public class Parser {
         if (top.equals("Start") && currentInput.equals("$"))
             return new String[]{};
         if (top.equals("Statement") && currentInput.equals("if"))
-            return new String[]{"if", "(", "Condition", ")", "{", "Body", "}"};
+            return new String[]{"if", "(", "Condition", ")", "{", "Body", "}", "ElsePart"};
+        if (top.equals("ElsePart") && currentInput.equals("else"))
+            return new String[]{"else", "{", "Body", "}"};
+        if (top.equals("ElsePart"))
+            return new String[]{};
         if (top.equals("Statement") && (currentInput.equals("int") || currentInput.equals("float") || currentInput.equals("double")))
             return new String[]{"Declaration"};
         if (top.equals("Declaration"))
@@ -94,23 +100,29 @@ public class Parser {
         if (top.equals("Declaration2") && currentInput.equals(";"))
             return new String[]{";"};
         if (top.equals("Declaration2") && type == TokenType.OPERATOR)
-            return new String[]{"Operator", "Term", ";"};
+            return new String[]{"Operator", "Term", "Declaration2Tail", ";"};
+        if (top.equals("Declaration2Tail") && (currentInput.equals("+") || currentInput.equals("-") || currentInput.equals("*") || currentInput.equals("/")))
+            return new String[]{"Operator", "Term"};
+        if (top.equals("Declaration2Tail") && currentInput.equals(";"))
+            return new String[]{};
         if (top.equals("Condition") && (type == TokenType.IDENTIFIER || type == TokenType.LITERAL))
             return new String[]{"Term", "Operator", "Term"};
         if (top.equals("Body") && type == TokenType.IDENTIFIER)
-            return new String[]{"Identifier", "Body2"};
+            return new String[]{"Identifier", "Body2", "Body"};
         if (top.equals("Body") && type == TokenType.DECLARATOR)
-            return new String[]{"Declaration"};
+            return new String[]{"Declaration", "Body"};
         if (top.equals("Body2") && (currentInput.equals("++") || currentInput.equals("--")))
             return new String[]{"Operator", ";"};
         if (top.equals("Body2") && type == TokenType.OPERATOR)
-            return new String[]{"Operator", "Term", ";"};
+            return new String[]{"Operator", "Term", "Declaration2Tail", ";"};
         if (top.equals("Term") && type == TokenType.IDENTIFIER)
             return new String[]{"Identifier"};
         if (top.equals("Term") && type == TokenType.LITERAL)
             return new String[]{"Literal"};
         if (top.equals("Operator") && type == TokenType.OPERATOR)
             return new String[]{currentInput};
+        if (top.equals("Body") && currentInput.equals("}"))
+            return new String[]{};
         else throw new RuntimeException("Syntax Error");
     }
 }
