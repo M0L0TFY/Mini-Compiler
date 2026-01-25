@@ -41,7 +41,7 @@ public class Lexer {
             currentPosition++;
         }
         String word = sourceCode.substring(start, currentPosition);
-        if (word.equals("if"))
+        if (word.equals("if") || word.equals("else"))
             return new Token(TokenType.KEYWORD, word);
         if (word.equals("int") || word.equals("float") || word.equals("double"))
             return new Token(TokenType.DECLARATOR, word);
@@ -53,6 +53,12 @@ public class Lexer {
         int start = currentPosition;
         while(currentPosition < sourceCode.length() && Character.isDigit(sourceCode.charAt(currentPosition))) {
             currentPosition++;
+        }
+        if (currentPosition < sourceCode.length() && sourceCode.charAt(currentPosition) == '.') {
+            currentPosition++;
+            while (currentPosition < sourceCode.length() && Character.isDigit(sourceCode.charAt(currentPosition))) {
+                currentPosition++;
+            }
         }
         String number = sourceCode.substring(start, currentPosition);
         return new Token(TokenType.LITERAL, number);
